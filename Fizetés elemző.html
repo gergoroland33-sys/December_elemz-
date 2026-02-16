@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<title>Két Hónapos Bérszámfejtési Visszafejtő</title>
+
+<style>
+body{
+font-family:Arial, sans-serif;
+background:#444;
+margin:0;
+padding:20px;
+display:flex;
+justify-content:center;
+}
+.wrapper{
+background:white;
+width:210mm;
+padding:15mm;
+box-sizing:border-box;
+}
+h1{
+text-align:center;
+border-bottom:2px solid black;
+padding-bottom:8px;
+}
+h2{
+background:#eee;
+padding:6px;
+margin-top:20px;
+}
+input{
+width:100%;
+padding:6px;
+margin-bottom:10px;
+}
+button{
+padding:8px 15px;
+font-weight:bold;
+margin-top:10px;
+}
+.highlight{
+border:2px solid #c0392b;
+background:#fff5f5;
+padding:10px;
+margin-top:15px;
+}
+.good{border-color:green;background:#e8f8f5;}
+.bad{border-color:red;background:#fdecea;}
+@media print{
+body{background:white;}
+button{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+<h1>BÉRSZÁMFEJTÉSI TELJES VISSZAFEJTÉS</h1>
+
+<h2>I. Alapadatok</h2>
+
+<label>Besorolási bér (Ft)</label>
+<input type="number" id="base">
+
+<label>Havi norma (óra)</label>
+<input type="number" id="norma" value="174">
+
+<h2>II. December adatok</h2>
+
+<label>Valós teljes elszámolandó idő (óra)</label>
+<input type="number" id="decRealTotal">
+
+<label>Valós éjszakai órák</label>
+<input type="number" id="decRealNight">
+
+<label>Valós vasárnapi órák</label>
+<input type="number" id="decRealSunday">
+
+<label>Papíron szereplő teljes idő (óra)</label>
+<input type="number" id="decPaperTotal">
+
+<label>Papíron szereplő műszakpótlék 30% (Ft)</label>
+<input type="number" id="decPaperNight">
+
+<label>Papíron szereplő vasárnapi pótlék 50% (Ft)</label>
+<input type="number" id="decPaperSunday">
+
+<h2>III. Január adatok</h2>
+
+<label>Papíron szereplő teljes idő (óra)</label>
+<input type="number" id="janPaperTotal">
+
+<label>Előző időszaki korrekció mínusz (Ft)</label>
+<input type="number" id="janMinus">
+
+<button onclick="analyze()">Elemzés indítása</button>
+<button onclick="window.print()">PDF Nyomtatás</button>
+
+<div id="report"></div>
+
+</div>
+
+<script>
+
+function analyze(){
+
+let base = parseFloat(document.getElementById("base").value);
+let norma = parseFloat(document.getElementById("norma").value);
+
+let decRealTotal = parseFloat(document.getElementById("decRealTotal").value);
+let decRealNight = parseFloat(document.getElementById("decRealNight").value);
+let decRealSunday = parseFloat(document.getElementById("decRealSunday").value);
+
+let decPaperTotal = parseFloat(document.getElementById("decPaperTotal").value);
+let decPaperNight = parseFloat(document.getElementById("decPaperNight").value);
+let decPaperSunday = parseFloat(document.getElementById("decPaperSunday").value);
+
+let janMinus = parseFloat(document.getElementById("janMinus").value);
+
+let hourRate = base / norma;
+let nightHourly = hourRate * 0.30;
+let sundayHourly = hourRate * 0.50;
+
+let decNightPaperHours = decPaperNight / nightHourly;
+let decSundayPaperHours = decPaperSunday / sundayHourly;
+
+let decTotalDiff = decPaperTotal - decRealTotal;
+let decNightDiff = decNightPaperHours - decRealNight;
+let decSundayDiff = decSundayPaperHours - decRealSunday;
+
+let correctionHours = janMinus / hourRate;
+
+let totalMismatch = decTotalDiff + decNightDiff + decSundayDiff;
+
+let isMatch = Math.abs(totalMismatch - correctionHours) < 1;
+
+let resultClass = isMatch ? "good" : "bad";
+
+document.getElementById("report").innerHTML = `
+<h2>MATEMATIKAI LEVEZETÉS</h2>
+
+<p><strong>Órabér:</strong> ${base} / ${norma} = ${hourRate.toFixed(6)} Ft/óra</p>
+
+<h3>December visszafejtés</h3>
+
+<p>Teljes idő eltérés: ${decPaperTotal} - ${decRealTotal} = ${decTotalDiff.toFixed(2)} óra</p>
+
+<p>Éjszakai pótlék óradíj: ${hourRate.toFixed(6)} × 0.30 = ${nightHourly.toFixed(6)} Ft</p>
+<p>Papírból visszafejtett éjszakai órák: ${decPaperNight} / ${nightHourly.toFixed(6)} = ${decNightPaperHours.toFixed(2)} óra</p>
+<p>Éjszakai eltérés: ${decNightDiff.toFixed(2)} óra</p>
+
+<p>Vasárnapi pótlék óradíj: ${hourRate.toFixed(6)} × 0.50 = ${sundayHourly.toFixed(6)} Ft</p>
+<p>Papírból visszafejtett vasárnapi órák: ${decPaperSunday} / ${sundayHourly.toFixed(6)} = ${decSundayPaperHours.toFixed(2)} óra</p>
+<p>Vasárnapi eltérés: ${decSundayDiff.toFixed(2)} óra</p>
+
+<h3>Januári korrekció visszafejtése</h3>
+
+<p>${janMinus} / ${hourRate.toFixed(6)} = ${correctionHours.toFixed(2)} óra</p>
+
+<div class="highlight ${resultClass}">
+<h3>${isMatch ?
+"✔ A decemberi eltérés matematikailag egyezik a januári korrekcióval." :
+"❌ A decemberi eltérés NEM egyezik a januári korrekcióval."}</h3>
+
+<p>Eltérések összege: ${totalMismatch.toFixed(2)} óra</p>
+<p>Korrekció órában: ${correctionHours.toFixed(2)} óra</p>
+</div>
+
+<h2>HIVATALOS KÉRELEM</h2>
+<p>
+Kérem a HR/Bérszámfejtési Osztályt, hogy a fenti számításokat
+tételesen vizsgálja felül, és írásban erősítse meg:
+</p>
+<ul>
+<li>A decemberi óraszámok jogcímenkénti bontását</li>
+<li>A pótlék óraszámok számítási alapját</li>
+<li>A januári korrekció napokra bontott részletezését</li>
+</ul>
+`;
+}
+
+</script>
+
+</body>
+</html>
